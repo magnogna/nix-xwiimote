@@ -9,6 +9,7 @@ This project targets X.Org (X11). It is not a Wayland input plugin.
 - Nix package for `xf86-input-xwiimote` 0.5.
 - NixOS module exported as `nixosModules.default`.
 - Declarative X.Org `InputClass` configuration.
+- Upstream-compatible evdev fallback rules for Classic and Pro Controllers.
 - Separate standard and IR-mode button mappings.
 - Configurable driver options and an escape hatch for additional X.Org lines.
 - Optional installation of the upstream `xwiimote` userspace tools.
@@ -158,6 +159,7 @@ Only add valid X.Org configuration lines. This option is intentionally an escape
 ## Driver behavior and limitations
 
 - The upstream driver recommends X.Org `InputClass` matching for hotplug support.
+- The module preserves the upstream evdev fallback for Classic and Pro Controllers, which are not handled by this driver.
 - `MotionSource = "ir"` requires an infrared emitter visible to the Wii Remote.
 - MotionPlus mode requires compatible hardware and appropriate calibration or normalization.
 - IR mappings are used while the remote is pointed at the IR source; otherwise standard mappings are used.
