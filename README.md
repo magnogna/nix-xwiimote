@@ -184,6 +184,6 @@ This project was developed with the assistance of artificial intelligence tools.
 
 ## License
 
-Original material in this repository, including the Nix packaging, NixOS module and documentation, is released under the [BSD Zero Clause License (0BSD)](LICENSE). It permits use, copying, modification and redistribution for any purpose, with or without fee, without requiring attribution or preservation of a copyright notice. The software is provided without warranty.
+Original material in this repository, including the Nix packaging and NixOS module, is released under the [MIT License](LICENSE). It permits use, copying, modification, merging, publication, distribution, sublicensing and sale, provided that the copyright notice and permission notice are included in copies or substantial portions of the software. The software is provided without warranty.
 
 The upstream `xf86-input-xwiimote` driver and other third-party components retain their own licenses and copyright notices. This repository's license does not replace or modify those terms. See the [upstream COPYING file](https://github.com/xwiimote/xf86-input-xwiimote/blob/master/COPYING).
