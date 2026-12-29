@@ -28,7 +28,7 @@ stdenv.mkDerivation {
   ];
 
   buildInputs = [
-    systemd
+    udev
     xwiimote
     xorg-server
     xorgproto
