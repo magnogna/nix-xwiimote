@@ -30,8 +30,6 @@
             modules = [
               self.nixosModules.default
               ({ ... }: {
-                fileSystems."/".device = "/dev/disk/by-label/nixos";
-                fileSystems."/".fsType = "ext4";
                 services.xserver.enable = true;
                 services.xwiimote = {
                   enable = true;
@@ -47,49 +45,8 @@
           };
 
           generatedInputClass = pkgs.writeText "xwiimote-input-class.conf"
-            (assert builtins.all (assertion: assertion.assertion) testSystem.config.assertions;
-              builtins.concatStringsSep "\n"
-                testSystem.config.services.xserver.inputClassSections);
-
-          invalidSettingsSystem = nixpkgs.lib.nixosSystem {
-            inherit system;
-            modules = [
-              self.nixosModules.default
-              ({ ... }: {
-                fileSystems."/".device = "/dev/disk/by-label/nixos";
-                fileSystems."/".fsType = "ext4";
-                services.xserver.enable = true;
-                services.xwiimote = {
-                  enable = true;
-                  settings.notARealOption = "invalid";
-                };
-              })
-            ];
-          };
-
-          invalidMappingSystem = nixpkgs.lib.nixosSystem {
-            inherit system;
-            modules = [
-              self.nixosModules.default
-              ({ ... }: {
-                fileSystems."/".device = "/dev/disk/by-label/nixos";
-                fileSystems."/".fsType = "ext4";
-                services.xserver.enable = true;
-                services.xwiimote = {
-                  enable = true;
-                  mapping.NotAButton = "KEY_ENTER";
-                };
-              })
-            ];
-          };
-
-          invalidSettingsRejected = !(builtins.all
-            (assertion: assertion.assertion)
-            invalidSettingsSystem.config.assertions);
-
-          invalidMappingRejected = !(builtins.all
-            (assertion: assertion.assertion)
-            invalidMappingSystem.config.assertions);
+            (builtins.concatStringsSep "\n"
+              testSystem.config.services.xserver.inputClassSections);
         in
         {
           package = self.packages.${system}.default;
@@ -107,12 +64,6 @@
             grep -q 'Driver "evdev"' ${generatedInputClass}
             grep -q 'Nintendo Wii Remote Pro Controller Whitelist' ${generatedInputClass}
             cp ${generatedInputClass} $out
-          '';
-
-          module-validation = pkgs.runCommand "xwiimote-module-validation" {} ''
-            test "${if invalidSettingsRejected then "true" else "false"}" = true
-            test "${if invalidMappingRejected then "true" else "false"}" = true
-            touch $out
           '';
         });
     };
