@@ -21,8 +21,39 @@
       nixosModules.default = import ./modules/nixos/wiimote.nix;
       nixosModules.wiimote = self.nixosModules.default;
 
-      checks = forAllSystems (system: {
-        package = self.packages.${system}.default;
-      });
+      checks = forAllSystems (system:
+        let
+          pkgs = import nixpkgs { inherit system; };
+
+          testSystem = nixpkgs.lib.nixosSystem {
+            inherit system;
+            modules = [
+              self.nixosModules.default
+              ({ ... }: {
+                services.xserver.enable = true;
+                services.xwiimote = {
+                  enable = true;
+                  settings.motionSource = "ir";
+                  mapping.A = "left-button";
+                };
+              })
+            ];
+          };
+
+          generatedInputClass = pkgs.writeText "xwiimote-input-class.conf"
+            (builtins.concatStringsSep "\n"
+              testSystem.config.services.xserver.inputClassSections);
+        in
+        {
+          package = self.packages.${system}.default;
+
+          module-evaluation = pkgs.runCommand "xwiimote-module-evaluation" {} ''
+            test -s ${generatedInputClass}
+            grep -q 'Driver "xwiimote"' ${generatedInputClass}
+            grep -q 'Option "MotionSource" "ir"' ${generatedInputClass}
+            grep -q 'Option "MapA" "left-button"' ${generatedInputClass}
+            cp ${generatedInputClass} $out
+          '';
+        });
     };
 }
