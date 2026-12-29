@@ -33,8 +33,12 @@
                 services.xserver.enable = true;
                 services.xwiimote = {
                   enable = true;
-                  settings.motionSource = "ir";
+                  settings = {
+                    motionSource = "ir";
+                    irAvgRadius = 12;
+                  };
                   mapping.A = "left-button";
+                  irMapping.A = "KEY_ENTER";
                 };
               })
             ];
@@ -50,8 +54,11 @@
           module-evaluation = pkgs.runCommand "xwiimote-module-evaluation" {} ''
             test -s ${generatedInputClass}
             grep -q 'Driver "xwiimote"' ${generatedInputClass}
+            grep -q 'Option "Ignore" "off"' ${generatedInputClass}
             grep -q 'Option "MotionSource" "ir"' ${generatedInputClass}
+            grep -q 'Option "IRAvgRadius" "12"' ${generatedInputClass}
             grep -q 'Option "MapA" "left-button"' ${generatedInputClass}
+            grep -q 'Option "MapIRA" "KEY_ENTER"' ${generatedInputClass}
             cp ${generatedInputClass} $out
           '';
         });
