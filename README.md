@@ -6,15 +6,16 @@ This project targets X.Org (X11). It is not a Wayland input plugin.
 
 ## Features
 
-- Nix package for `xf86-input-xwiimote` version 0.5.
-- NixOS module exposed as `nixosModules.default`.
+- Nix package for `xf86-input-xwiimote` 0.5.
+- NixOS module exported as `nixosModules.default`.
 - Declarative X.Org `InputClass` configuration.
-- Separate mappings for normal and IR-pointer mode.
-- Escape hatch for additional X.Org configuration lines.
+- Separate standard and IR-mode button mappings.
+- Configurable driver options and an escape hatch for additional X.Org lines.
+- Optional installation of the upstream `xwiimote` userspace tools.
 
 ## Status
 
-This is an initial implementation. The derivation is based on a package that has been built in the original NixOS configuration, but this standalone flake and module have not yet been validated by a clean build or runtime test in this repository. Treat the interface as experimental until CI and hardware testing pass.
+The initial package expression is based on the derivation used in the original NixOS setup. The standalone flake and module are under validation. CI runs `nix flake check`, which builds the package output. Runtime behavior still requires testing with a supported Wii Remote on an X.Org session.
 
 ## Installation
 
@@ -36,10 +37,14 @@ Add the flake as an input:
 }
 ```
 
-Enable it in your NixOS configuration:
+Enable X.Org and the module in your NixOS configuration:
 
 ```nix
 {
+  services.xserver.enable = true;
+
+  hardware.bluetooth.enable = true;
+
   services.xwiimote = {
     enable = true;
     settings.motionSource = "ir";
@@ -53,17 +58,17 @@ Enable it in your NixOS configuration:
 }
 ```
 
+Bluetooth is deliberately not enabled or configured automatically by this module. Configure Bluetooth according to your system's needs.
+
 Rebuild your system:
 
 ```sh
 sudo nixos-rebuild switch --flake .#example
 ```
 
-Bluetooth is enabled by the module using `lib.mkDefault`. The module also adds the `xwiimote` userspace tools to `environment.systemPackages`.
-
 ## Package-only use
 
-The driver package is available independently of the NixOS module:
+Build the driver without enabling the NixOS module:
 
 ```sh
 nix build github:magnogna/nix-xwiimote
@@ -73,18 +78,23 @@ The package is also exported as `packages.<system>.xf86-input-xwiimote`.
 
 ## Module options
 
-### General
+### General options
 
 | Option | Type | Default | Description |
 |---|---|---|---|
-| `services.xwiimote.enable` | Boolean | `false` | Enable the driver and generated X.Org configuration. |
-| `services.xwiimote.package` | Package | Package from this flake | Driver package to install. |
+| `services.xwiimote.enable` | Boolean | `false` | Enable the driver and generated X.Org InputClass configuration. |
+| `services.xwiimote.package` | Package | Package built by this flake | Driver package installed in the X.Org module path. |
 | `services.xwiimote.identifier` | String | `"Nintendo Wii Remote"` | X.Org InputClass identifier. |
 | `services.xwiimote.matchProduct` | String | `"Nintendo Wii Remote"` | X.Org `MatchProduct` pattern. |
+| `services.xwiimote.matchDevicePath` | String | `"/dev/input/event*"` | X.Org `MatchDevicePath` pattern. |
+| `services.xwiimote.installTools` | Boolean | `true` | Install the `xwiimote` userspace tools. |
+| `services.xwiimote.toolsPackage` | Package | `pkgs.xwiimote` | Package providing the userspace tools. |
+
+The module requires `services.xserver.enable = true`. It does not enable Bluetooth.
 
 ### Driver settings
 
-`services.xwiimote.settings` accepts an attribute set. Attribute names are camelCase and translated to the option names understood by the upstream driver.
+`services.xwiimote.settings` is an attribute set. Attribute names are camelCase and are translated to the exact option names understood by the upstream driver.
 
 | Nix attribute | X.Org driver option | Purpose |
 |---|---|---|
@@ -92,51 +102,75 @@ The package is also exported as `packages.<system>.xf86-input-xwiimote`.
 | `device` | `Device` | Explicit input event device path. Avoid unless disabling hotplug is intentional. |
 | `mpNormalization` | `MPNormalization` | MotionPlus normalization. |
 | `mpCalibrationFactor` | `MPCalibrationFactor` | MotionPlus calibration factor. |
-| `mpXAxis`, `mpYAxis`, `mpZAxis` | `MPXAxis`, etc. | MotionPlus axis remapping. |
-| `mpXScale`, `mpYScale`, `mpZScale` | `MPXScale`, etc. | MotionPlus axis scaling. |
+| `mpXAxis`, `mpYAxis`, `mpZAxis` | `MPXAxis`, `MPYAxis`, `MPZAxis` | MotionPlus axis remapping. |
+| `mpXScale`, `mpYScale`, `mpZScale` | `MPXScale`, `MPYScale`, `MPZScale` | MotionPlus axis scaling. |
 | `irAvgRadius` | `IRAvgRadius` | IR position averaging radius. |
 | `irAvgMaxSamples` | `IRAvgMaxSamples` | Maximum IR samples to average. |
 | `irAvgMinSamples` | `IRAvgMinSamples` | Minimum samples before applying the average. |
 | `irAvgWeight` | `IRAvgWeight` | Weight of the averaged IR point. |
 | `irKeymapExpirySecs` | `IRKeymapExpirySecs` | Delay before reverting to non-IR mappings. |
 
+The module checks setting names, but the upstream driver remains responsible for validating option values.
+
 ### Button mappings
 
-`services.xwiimote.mapping` maps Wii Remote buttons to Linux input key/button names or the special values supported by the driver:
+`services.xwiimote.mapping` maps standard Wii Remote buttons. `services.xwiimote.irMapping` defines the corresponding mappings used while the IR pointer is active.
 
-- `KEY_*` and `BTN_*` constants.
-- `left-button`, `right-button`, `middle-button`.
-- `none`, `off`, `0`, or `false` to disable a mapping.
+Supported attribute names in both options are:
 
-Supported button attribute names are `Left`, `Right`, `Up`, `Down`, `A`, `B`, `Plus`, `Minus`, `Home`, `One` and `Two`.
+`Left`, `Right`, `Up`, `Down`, `A`, `B`, `Plus`, `Minus`, `Home`, `One` and `Two`.
 
-`services.xwiimote.irMapping` provides the corresponding mappings used while the IR pointer is active.
+Mapping values follow the upstream driver's accepted syntax:
+
+- Linux input key constants beginning with `KEY_`.
+- Linux input button constants beginning with `BTN_`.
+- `left-button`, `right-button` or `middle-button` to emulate mouse buttons.
+- `none`, `off`, `0` or `false` to disable a mapping.
+
+Example:
+
+```nix
+services.xwiimote.mapping = {
+  A = "left-button";
+  B = "right-button";
+  Home = "KEY_F10";
+  One = "KEY_F9";
+};
+
+services.xwiimote.irMapping = {
+  A = "KEY_ENTER";
+  B = "KEY_ESC";
+};
+```
 
 ### Additional X.Org options
 
-`services.xwiimote.extraOptions` accepts a list of raw lines placed inside the generated `InputClass` section. This is an escape hatch for options not yet represented by the module. Each item must be a valid X.Org configuration line, for example:
+`services.xwiimote.extraOptions` accepts a list of raw lines inserted into the generated InputClass section. Use it for upstream options that are not yet represented by a typed module option.
 
 ```nix
 services.xwiimote.extraOptions = [
-  ''Option "SomeDriverOption" "value"''
+  ''Option "SomeFutureOption" "value"''
 ];
 ```
 
-## Important behavior and limitations
+Only add valid X.Org configuration lines. This option is intentionally an escape hatch and is not validated by the module.
 
-- The upstream driver recommends using X.Org `InputClass` for hotplug support.
+## Driver behavior and limitations
+
+- The upstream driver recommends X.Org `InputClass` matching for hotplug support.
 - `MotionSource = "ir"` requires an infrared emitter visible to the Wii Remote.
-- MotionPlus mode requires suitable hardware and calibration/normalization.
-- IR mappings are used while the remote is pointed at the IR source; otherwise the regular mappings are used.
+- MotionPlus mode requires compatible hardware and appropriate calibration or normalization.
+- IR mappings are used while the remote is pointed at the IR source; otherwise standard mappings are used.
 - The driver is an X.Org input driver and does not provide equivalent Wayland integration.
-- Bluetooth pairing and device availability still depend on the host's Linux Bluetooth stack, kernel support and hardware.
+- Bluetooth pairing and device availability depend on the host's Linux Bluetooth stack, kernel support and hardware.
 
 ## Troubleshooting
 
-1. Confirm Bluetooth is enabled and the Wii Remote is paired/connected using the `xwiimote` tools.
-2. Confirm the X.Org server is running. This driver is not loaded by Wayland compositors.
-3. Inspect the X.Org log for driver-loading and `InputClass` matching errors.
-4. Check the upstream driver manual and project documentation for supported mappings and MotionPlus/IR behavior.
+1. Confirm that Bluetooth is enabled and that the Wii Remote is connected. The upstream `xwiimote` tools can help inspect device state.
+2. Confirm that the session uses X.Org rather than a Wayland-only compositor.
+3. Inspect the X.Org log for driver-loading and InputClass matching errors.
+4. Check the upstream manual for supported mappings and MotionPlus/IR behavior.
+5. If the driver does not load, verify that the package is present in the X.Org module search path and that the installed X.Org server ABI is compatible.
 
 ## Upstream references
 
@@ -146,4 +180,4 @@ services.xwiimote.extraOptions = [
 
 ## License
 
-The package expression and NixOS module in this repository are intended to use the MIT License. The upstream driver retains its own copyright and licensing terms. Verify the upstream license files and preserve all required notices before redistributing source or binary artifacts.
+The Nix packaging and NixOS module in this repository are distributed under the MIT License. The upstream `xf86-input-xwiimote` driver is also MIT-licensed and retains its original copyright and license notices. See [COPYING upstream](https://github.com/xwiimote/xf86-input-xwiimote/blob/master/COPYING).
