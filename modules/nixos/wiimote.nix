@@ -3,10 +3,6 @@
 let
   cfg = config.services.xwiimote;
 
-  driverPackage = cfg.package;
-
-  # X.Org InputClass options are strings. Keep the module interface in
-  # camelCase and translate option names to the driver's exact spelling.
   driverOptions = {
     motionSource = "MotionSource";
     device = "Device";
@@ -25,37 +21,45 @@ let
     irKeymapExpirySecs = "IRKeymapExpirySecs";
   };
 
+  validButtons = [
+    "Left"
+    "Right"
+    "Up"
+    "Down"
+    "A"
+    "B"
+    "Plus"
+    "Minus"
+    "Home"
+    "One"
+    "Two"
+  ];
+
   renderOption = name: value:
     ''Option "${name}" "${toString value}"'';
 
-  renderedDriverOptions =
-    lib.mapAttrsToList
-      (name: xorgName: lib.optionalAttrs (cfg.settings ? ${name}) {}) driverOptions;
+  knownSettings = lib.filterAttrs
+    (name: _: builtins.hasAttr name driverOptions)
+    cfg.settings;
 
-  settingsLines =
-    lib.mapAttrsToList
-      (name: value: renderOption driverOptions.${name} value)
-      cfg.settings;
+  settingsLines = lib.mapAttrsToList
+    (name: value: renderOption driverOptions.${name} value)
+    knownSettings;
 
-  mappingLines =
-    lib.mapAttrsToList
-      (name: value: renderOption "Map${name}" value)
-      cfg.mapping;
+  mappingLines = lib.mapAttrsToList
+    (name: value: renderOption "Map${name}" value)
+    cfg.mapping;
 
-  irMappingLines =
-    lib.mapAttrsToList
-      (name: value: renderOption "MapIR${name}" value)
-      cfg.irMapping;
+  irMappingLines = lib.mapAttrsToList
+    (name: value: renderOption "MapIR${name}" value)
+    cfg.irMapping;
 
-  inputClass = ''
-    Section "InputClass"
-      Identifier "${cfg.identifier}"
-      MatchProduct "${cfg.matchProduct}"
-      Driver "xwiimote"
-      ${lib.concatStringsSep "\n  " (settingsLines ++ mappingLines ++ irMappingLines)}
-      ${lib.concatStringsSep "\n  " cfg.extraOptions}
-    EndSection
-  '';
+  inputClassLines = [
+    ''Identifier "${cfg.identifier}"''
+    ''MatchProduct "${cfg.matchProduct}"''
+    ''MatchDevicePath "${cfg.matchDevicePath}"''
+    ''Driver "xwiimote"''
+  ] ++ settingsLines ++ mappingLines ++ irMappingLines ++ cfg.extraOptions;
 in
 {
   options.services.xwiimote = {
@@ -71,29 +75,34 @@ in
     identifier = lib.mkOption {
       type = lib.types.str;
       default = "Nintendo Wii Remote";
-      description = "X.Org InputClass Identifier.";
+      description = "Identifier written to the generated X.Org InputClass section.";
     };
 
     matchProduct = lib.mkOption {
       type = lib.types.str;
       default = "Nintendo Wii Remote";
-      description = "X.Org MatchProduct pattern used to select Wii Remotes.";
+      description = "X.Org MatchProduct pattern used to select Wii Remote input devices.";
+    };
+
+    matchDevicePath = lib.mkOption {
+      type = lib.types.str;
+      default = "/dev/input/event*";
+      description = "X.Org MatchDevicePath pattern used to select input event devices.";
     };
 
     settings = lib.mkOption {
-      type = lib.types.attrsOf (lib.types.oneOf [ lib.types.str lib.types.int lib.types.bool ]);
-      default = {
-        motionSource = "off";
-      };
+      type = lib.types.attrsOf
+        (lib.types.oneOf [ lib.types.str lib.types.int lib.types.bool ]);
+      default = {};
       example = {
         motionSource = "ir";
         irAvgRadius = 10;
       };
       description = ''
-        Driver-specific X.Org options. Supported keys include motionSource,
-        device, mpNormalization, mpCalibrationFactor, mpXAxis, mpXScale,
-        mpYAxis, mpYScale, mpZAxis, mpZScale, irAvgRadius, irAvgMaxSamples,
-        irAvgMinSamples, irAvgWeight and irKeymapExpirySecs.
+        Driver-specific X.Org options. Supported attribute names are
+        motionSource, device, mpNormalization, mpCalibrationFactor, mpXAxis,
+        mpXScale, mpYAxis, mpYScale, mpZAxis, mpZScale, irAvgRadius,
+        irAvgMaxSamples, irAvgMinSamples, irAvgWeight and irKeymapExpirySecs.
       '';
     };
 
@@ -105,7 +114,11 @@ in
         B = "right-button";
         Home = "KEY_F10";
       };
-      description = "Mappings for the standard Wii Remote buttons.";
+      description = ''
+        Standard Wii Remote button mappings. Values are Linux input key/button
+        names (KEY_* or BTN_*), left-button, right-button, middle-button, none,
+        off, 0 or false.
+      '';
     };
 
     irMapping = lib.mkOption {
@@ -115,38 +128,63 @@ in
         A = "KEY_ENTER";
         B = "KEY_ESC";
       };
-      description = "Mappings used while the IR pointer is active.";
+      description = ''
+        Button mappings used while the IR pointer is active. The same button
+        names and mapping values as services.xwiimote.mapping are supported.
+      '';
     };
 
     extraOptions = lib.mkOption {
-      type = lib.types.listOf lib.types.str;
+      type = lib.types.listOf lib.types.lines;
       default = [];
       example = [ ''Option "SomeFutureOption" "value"'' ];
-      description = "Additional raw lines inside the generated InputClass section.";
+      description = ''
+        Additional raw lines inserted into the generated X.Org InputClass
+        section. Each item must be valid X.Org configuration text.
+      '';
+    };
+
+    installTools = lib.mkOption {
+      type = lib.types.bool;
+      default = true;
+      description = "Whether to install the xwiimote userspace tools.";
+    };
+
+    toolsPackage = lib.mkOption {
+      type = lib.types.package;
+      default = pkgs.xwiimote;
+      defaultText = lib.literalExpression "pkgs.xwiimote";
+      description = "Package providing the xwiimote userspace tools.";
     };
   };
 
   config = lib.mkIf cfg.enable {
     assertions = [
       {
-        assertion = builtins.all (name: builtins.hasAttr name driverOptions)
-          (builtins.attrNames cfg.settings);
-        message = "services.xwiimote.settings contains an unsupported option name.";
+        assertion = config.services.xserver.enable;
+        message = "services.xwiimote.enable requires services.xserver.enable = true.";
       }
       {
         assertion = builtins.all
-          (name: builtins.elem name [ "Left" "Right" "Up" "Down" "A" "B" "Plus" "Minus" "Home" "One" "Two" ])
+          (name: builtins.hasAttr name driverOptions)
+          (builtins.attrNames cfg.settings);
+        message = "services.xwiimote.settings contains an unsupported driver option.";
+      }
+      {
+        assertion = builtins.all
+          (name: builtins.elem name validButtons)
           (builtins.attrNames cfg.mapping ++ builtins.attrNames cfg.irMapping);
-        message = "services.xwiimote mappings must use supported Wii Remote button names.";
+        message = "services.xwiimote mappings contain an unsupported Wii Remote button name.";
       }
     ];
 
-    services.xserver.modules = [ driverPackage ];
-    services.xserver.inputClassSections = [ inputClass ];
+    services.xserver.modules = [ cfg.package ];
+    services.xserver.inputClassSections = [
+      (lib.concatStringsSep "\n" inputClassLines)
+    ];
 
-    hardware.bluetooth.enable = lib.mkDefault true;
-    hardware.bluetooth.powerOnBoot = lib.mkDefault true;
-
-    environment.systemPackages = [ pkgs.xwiimote ];
+    environment.systemPackages = lib.optionals cfg.installTools [
+      cfg.toolsPackage
+    ];
   };
 }
