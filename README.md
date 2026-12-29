@@ -15,7 +15,7 @@ This project targets X.Org (X11). It is not a Wayland input plugin.
 
 ## Status
 
-The initial package expression is based on the derivation used in the original NixOS setup. The standalone flake and module are under validation. CI runs `nix flake check`, which builds the package output. Runtime behavior still requires testing with a supported Wii Remote on an X.Org session.
+The package and module are in initial validation. CI runs `nix flake check`, which builds the driver and evaluates a sample NixOS configuration to verify the generated InputClass section. Runtime behavior still requires testing with a supported Wii Remote on an X.Org session.
 
 ## Installation
 
@@ -110,7 +110,7 @@ The module requires `services.xserver.enable = true`. It does not enable Bluetoo
 | `irAvgWeight` | `IRAvgWeight` | Weight of the averaged IR point. |
 | `irKeymapExpirySecs` | `IRKeymapExpirySecs` | Delay before reverting to non-IR mappings. |
 
-The module checks setting names, but the upstream driver remains responsible for validating option values.
+Setting values must be strings or integers. The module checks setting names, but the upstream driver remains responsible for validating option values.
 
 ### Button mappings
 
