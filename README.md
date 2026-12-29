@@ -172,6 +172,10 @@ Only add valid X.Org configuration lines. This option is intentionally an escape
 4. Check the upstream manual for supported mappings and MotionPlus/IR behavior.
 5. If the driver does not load, verify that the package is present in the X.Org module search path and that the installed X.Org server ABI is compatible.
 
+## AI-assisted development
+
+This project was developed with the assistance of artificial intelligence tools. AI assistance was used during development and documentation; the repository is published as-is, and users should independently review and validate the code and configuration before using them.
+
 ## Upstream references
 
 - [xf86-input-xwiimote source](https://github.com/xwiimote/xf86-input-xwiimote)
@@ -180,4 +184,6 @@ Only add valid X.Org configuration lines. This option is intentionally an escape
 
 ## License
 
-The Nix packaging and NixOS module in this repository are distributed under the MIT License. The upstream `xf86-input-xwiimote` driver is also MIT-licensed and retains its original copyright and license notices. See [COPYING upstream](https://github.com/xwiimote/xf86-input-xwiimote/blob/master/COPYING).
+Original material in this repository, including the Nix packaging, NixOS module and documentation, is released under the [BSD Zero Clause License (0BSD)](LICENSE). It permits use, copying, modification and redistribution for any purpose, with or without fee, without requiring attribution or preservation of a copyright notice. The software is provided without warranty.
+
+The upstream `xf86-input-xwiimote` driver and other third-party components retain their own licenses and copyright notices. This repository's license does not replace or modify those terms. See the [upstream COPYING file](https://github.com/xwiimote/xf86-input-xwiimote/blob/master/COPYING).
