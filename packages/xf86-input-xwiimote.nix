@@ -7,7 +7,7 @@
 , util-macros
 , xorg-server
 , xorgproto
-, systemd
+, udev
 , xwiimote
 }:
 
