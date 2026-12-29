@@ -30,6 +30,8 @@
             modules = [
               self.nixosModules.default
               ({ ... }: {
+                fileSystems."/".device = "/dev/disk/by-label/nixos";
+                fileSystems."/".fsType = "ext4";
                 services.xserver.enable = true;
                 services.xwiimote = {
                   enable = true;
