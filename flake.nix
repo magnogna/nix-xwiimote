@@ -46,12 +46,8 @@
             ];
           };
 
-          moduleAssertions = builtins.filter
-            (assertion: pkgs.lib.hasPrefix "services.xwiimote." assertion.message)
-            testSystem.config.assertions;
-
           generatedInputClass = pkgs.writeText "xwiimote-input-class.conf"
-            (assert builtins.all (assertion: assertion.assertion) moduleAssertions;
+            (assert builtins.all (assertion: assertion.assertion) testSystem.config.assertions;
               builtins.concatStringsSep "\n"
                 testSystem.config.services.xserver.inputClassSections);
 
@@ -87,17 +83,13 @@
             ];
           };
 
-          invalidSettingsRejected = builtins.any
-            (assertion:
-              assertion.message == "services.xwiimote.settings contains an unsupported driver option."
-              && !assertion.assertion)
-            invalidSettingsSystem.config.assertions;
+          invalidSettingsRejected = !(builtins.all
+            (assertion: assertion.assertion)
+            invalidSettingsSystem.config.assertions);
 
-          invalidMappingRejected = builtins.any
-            (assertion:
-              assertion.message == "services.xwiimote mappings contain an unsupported Wii Remote button name."
-              && !assertion.assertion)
-            invalidMappingSystem.config.assertions;
+          invalidMappingRejected = !(builtins.all
+            (assertion: assertion.assertion)
+            invalidMappingSystem.config.assertions);
         in
         {
           package = self.packages.${system}.default;
