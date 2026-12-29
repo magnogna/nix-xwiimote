@@ -1,11 +1,15 @@
 { ... }:
 
 {
+  services.xserver.enable = true;
+
+  hardware.bluetooth = {
+    enable = true;
+    powerOnBoot = true;
+  };
+
   services.xwiimote = {
     enable = true;
-
-    identifier = "Nintendo Wii Remote";
-    matchProduct = "Nintendo Wii Remote";
 
     settings.motionSource = "ir";
 
