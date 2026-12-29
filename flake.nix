@@ -59,6 +59,10 @@
             grep -q 'Option "IRAvgRadius" "12"' ${generatedInputClass}
             grep -q 'Option "MapA" "left-button"' ${generatedInputClass}
             grep -q 'Option "MapIRA" "KEY_ENTER"' ${generatedInputClass}
+            grep -q 'Nintendo Wii Remote Classic Controller Whitelist' ${generatedInputClass}
+            grep -q 'MatchProduct "Nintendo Wii Remote Classic Controller"' ${generatedInputClass}
+            grep -q 'Driver "evdev"' ${generatedInputClass}
+            grep -q 'Nintendo Wii Remote Pro Controller Whitelist' ${generatedInputClass}
             cp ${generatedInputClass} $out
           '';
         });
