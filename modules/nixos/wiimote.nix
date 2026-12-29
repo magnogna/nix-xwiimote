@@ -92,7 +92,7 @@ in
 
     settings = lib.mkOption {
       type = lib.types.attrsOf
-        (lib.types.oneOf [ lib.types.str lib.types.int lib.types.bool ]);
+        (lib.types.oneOf [ lib.types.str lib.types.int ]);
       default = {};
       example = {
         motionSource = "ir";
