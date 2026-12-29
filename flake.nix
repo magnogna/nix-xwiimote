@@ -44,9 +44,54 @@
             ];
           };
 
+          moduleAssertions = builtins.filter
+            (assertion: pkgs.lib.hasPrefix "services.xwiimote." assertion.message)
+            testSystem.config.assertions;
+
           generatedInputClass = pkgs.writeText "xwiimote-input-class.conf"
-            (builtins.concatStringsSep "\n"
-              testSystem.config.services.xserver.inputClassSections);
+            (assert builtins.all (assertion: assertion.assertion) moduleAssertions;
+              builtins.concatStringsSep "\n"
+                testSystem.config.services.xserver.inputClassSections);
+
+          invalidSettingsSystem = nixpkgs.lib.nixosSystem {
+            inherit system;
+            modules = [
+              self.nixosModules.default
+              ({ ... }: {
+                services.xserver.enable = true;
+                services.xwiimote = {
+                  enable = true;
+                  settings.notARealOption = "invalid";
+                };
+              })
+            ];
+          };
+
+          invalidMappingSystem = nixpkgs.lib.nixosSystem {
+            inherit system;
+            modules = [
+              self.nixosModules.default
+              ({ ... }: {
+                services.xserver.enable = true;
+                services.xwiimote = {
+                  enable = true;
+                  mapping.NotAButton = "KEY_ENTER";
+                };
+              })
+            ];
+          };
+
+          invalidSettingsRejected = builtins.any
+            (assertion:
+              assertion.message == "services.xwiimote.settings contains an unsupported driver option."
+              && !assertion.assertion)
+            invalidSettingsSystem.config.assertions;
+
+          invalidMappingRejected = builtins.any
+            (assertion:
+              assertion.message == "services.xwiimote mappings contain an unsupported Wii Remote button name."
+              && !assertion.assertion)
+            invalidMappingSystem.config.assertions;
         in
         {
           package = self.packages.${system}.default;
@@ -64,6 +109,12 @@
             grep -q 'Driver "evdev"' ${generatedInputClass}
             grep -q 'Nintendo Wii Remote Pro Controller Whitelist' ${generatedInputClass}
             cp ${generatedInputClass} $out
+          '';
+
+          module-validation = pkgs.runCommand "xwiimote-module-validation" {} ''
+            test "${if invalidSettingsRejected then "true" else "false"}" = true
+            test "${if invalidMappingRejected then "true" else "false"}" = true
+            touch $out
           '';
         });
     };
