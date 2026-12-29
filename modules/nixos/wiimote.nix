@@ -61,6 +61,26 @@ let
     ''Option "Ignore" "off"''
     ''Driver "xwiimote"''
   ] ++ settingsLines ++ mappingLines ++ irMappingLines ++ cfg.extraOptions;
+
+  # These extension devices are not handled by xf86-input-xwiimote. Keep the
+  # upstream evdev fallback rules so the broad Wii Remote product match does
+  # not claim Classic and Pro Controllers.
+  unsupportedControllerInputClasses = [
+    ''
+      Identifier "Nintendo Wii Remote Classic Controller Whitelist"
+      MatchProduct "Nintendo Wii Remote Classic Controller"
+      MatchDevicePath "/dev/input/event*"
+      Option "Ignore" "off"
+      Driver "evdev"
+    ''
+    ''
+      Identifier "Nintendo Wii Remote Pro Controller Whitelist"
+      MatchProduct "Nintendo Wii Remote Pro Controller"
+      MatchDevicePath "/dev/input/event*"
+      Option "Ignore" "off"
+      Driver "evdev"
+    ''
+  ];
 in
 {
   options.services.xwiimote = {
@@ -180,9 +200,9 @@ in
     ];
 
     services.xserver.modules = [ cfg.package ];
-    services.xserver.inputClassSections = [
-      (lib.concatStringsSep "\n" inputClassLines)
-    ];
+    services.xserver.inputClassSections =
+      [ (lib.concatStringsSep "\n" inputClassLines) ]
+      ++ unsupportedControllerInputClasses;
 
     environment.systemPackages = lib.optionals cfg.installTools [
       cfg.toolsPackage
