@@ -58,6 +58,7 @@ let
     ''Identifier "${cfg.identifier}"''
     ''MatchProduct "${cfg.matchProduct}"''
     ''MatchDevicePath "${cfg.matchDevicePath}"''
+    ''Option "Ignore" "off"''
     ''Driver "xwiimote"''
   ] ++ settingsLines ++ mappingLines ++ irMappingLines ++ cfg.extraOptions;
 in
