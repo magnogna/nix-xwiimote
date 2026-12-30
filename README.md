@@ -6,7 +6,7 @@ This project targets X.Org (X11). It is not a Wayland input plugin.
 
 ## Features
 
-- Nix package for `xf86-input-xwiimote` 0.5.
+- Nix package for `xf86-input-xwiimote` 0.5, pinned to an immutable upstream Git revision.
 - NixOS module exported as `nixosModules.default`.
 - Declarative X.Org `InputClass` configuration.
 - Upstream-compatible evdev fallback rules for Classic and Pro Controllers.
@@ -16,7 +16,20 @@ This project targets X.Org (X11). It is not a Wayland input plugin.
 
 ## Status
 
-The package and module are in initial validation. CI runs `nix flake check`, which builds the driver and evaluates a sample NixOS configuration to verify the generated InputClass section. Runtime behavior still requires testing with a supported Wii Remote on an X.Org session.
+The package and module are in validation. CI builds the pinned upstream driver and evaluates a sample NixOS configuration, including the IR averaging options. Runtime behavior still requires testing with a supported Wii Remote on an X.Org session.
+
+## IR pointer stabilization
+
+The pinned upstream driver already implements IR point tracking and temporal averaging. Its default parameters are:
+
+| Driver option | Default | Purpose |
+|---|---:|---|
+| `IRAvgRadius` | `10` | Maximum distance for continuing the current averaging window. |
+| `IRAvgMaxSamples` | `8` | Maximum number of samples retained in the running average. |
+| `IRAvgMinSamples` | `4` | Minimum samples before the averaged position influences the cursor. |
+| `IRAvgWeight` | `3` | Weight of the averaged position relative to the current sample. |
+
+These values are upstream defaults, not a hardware-calibrated preset. Start with them, then tune only after observing cursor stability and responsiveness on the actual setup. The project deliberately does not add a One Euro filter at this stage. It should be considered only if real-device testing shows that upstream averaging cannot reduce jitter without introducing unacceptable pointer lag.
 
 ## Installation
 
