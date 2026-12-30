@@ -33,9 +33,12 @@
                 services.xserver.enable = true;
                 services.xwiimote = {
                   enable = true;
-                  settings = {
-                    motionSource = "ir";
-                    irAvgRadius = 12;
+                  settings.motionSource = "ir";
+                  irAveraging = {
+                    radius = 12;
+                    maxSamples = 8;
+                    minSamples = 4;
+                    weight = 3;
                   };
                   mapping.A = "left-button";
                   irMapping.A = "KEY_ENTER";
@@ -57,6 +60,9 @@
             grep -q 'Option "Ignore" "off"' ${generatedInputClass}
             grep -q 'Option "MotionSource" "ir"' ${generatedInputClass}
             grep -q 'Option "IRAvgRadius" "12"' ${generatedInputClass}
+            grep -q 'Option "IRAvgMaxSamples" "8"' ${generatedInputClass}
+            grep -q 'Option "IRAvgMinSamples" "4"' ${generatedInputClass}
+            grep -q 'Option "IRAvgWeight" "3"' ${generatedInputClass}
             grep -q 'Option "MapA" "left-button"' ${generatedInputClass}
             grep -q 'Option "MapIRA" "KEY_ENTER"' ${generatedInputClass}
             grep -q 'Nintendo Wii Remote Classic Controller Whitelist' ${generatedInputClass}

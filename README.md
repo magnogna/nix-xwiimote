@@ -6,7 +6,7 @@ This project targets X.Org (X11). It is not a Wayland input plugin.
 
 ## Features
 
-- Nix package for `xf86-input-xwiimote` 0.5.
+- Nix package for `xf86-input-xwiimote` 0.5, pinned to an immutable upstream Git revision.
 - NixOS module exported as `nixosModules.default`.
 - Declarative X.Org `InputClass` configuration.
 - Upstream-compatible evdev fallback rules for Classic and Pro Controllers.
@@ -16,7 +16,20 @@ This project targets X.Org (X11). It is not a Wayland input plugin.
 
 ## Status
 
-The package and module are in initial validation. CI runs `nix flake check`, which builds the driver and evaluates a sample NixOS configuration to verify the generated InputClass section. Runtime behavior still requires testing with a supported Wii Remote on an X.Org session.
+The package and module are in validation. CI builds the pinned upstream driver and evaluates a sample NixOS configuration, including the IR averaging options. Runtime behavior still requires testing with a supported Wii Remote on an X.Org session.
+
+## IR pointer stabilization
+
+The pinned upstream driver already implements IR point tracking and temporal averaging. Its default parameters are:
+
+| Driver option | Default | Purpose |
+|---|---:|---|
+| `IRAvgRadius` | `10` | Maximum distance for continuing the current averaging window. |
+| `IRAvgMaxSamples` | `8` | Maximum number of samples retained in the running average. |
+| `IRAvgMinSamples` | `4` | Minimum samples before the averaged position influences the cursor. |
+| `IRAvgWeight` | `3` | Weight of the averaged position relative to the current sample. |
+
+These values are upstream defaults, not a hardware-calibrated preset. Start with them, then tune only after observing cursor stability and responsiveness on the actual setup. The project deliberately does not add a One Euro filter at this stage. It should be considered only if real-device testing shows that upstream averaging cannot reduce jitter without introducing unacceptable pointer lag.
 
 ## Installation
 
@@ -111,9 +124,9 @@ The module requires `services.xserver.enable = true`. It does not enable Bluetoo
 | `irAvgWeight` | `IRAvgWeight` | Weight of the averaged IR point. |
 | `irKeymapExpirySecs` | `IRKeymapExpirySecs` | Delay before reverting to non-IR mappings. |
 
-Setting values must be strings or integers. The module checks setting names, but the upstream driver remains responsible for validating option values.
+Advanced setting values must be strings or integers. IR averaging has dedicated typed options with validation for positive sample counts, non-negative weight, and minimum samples not exceeding maximum samples.
 
-### Button mappings
+### IR averaging options\n\n| Nix option | Type | Upstream default | Description |\n|---|---|---:|---|\n| `services.xwiimote.irAveraging.radius` | Positive integer or null | `10` | Distance threshold for continuing the averaging window. |\n| `services.xwiimote.irAveraging.maxSamples` | Positive integer or null | `8` | Maximum number of samples in the running average. |\n| `services.xwiimote.irAveraging.minSamples` | Positive integer or null | `4` | Minimum samples before the average affects the pointer. |\n| `services.xwiimote.irAveraging.weight` | Non-negative integer or null | `3` | Weight of the averaged position relative to the current sample. |\n\nExample:\n\n```nix\nservices.xwiimote.irAveraging = {\n  radius = 10;\n  maxSamples = 8;\n  minSamples = 4;\n  weight = 3;\n};\n```\n\nUnset fields retain the upstream defaults. The module validates that `minSamples` does not exceed `maxSamples` and that `weight` is non-negative.\n\n### Button mappings
 
 `services.xwiimote.mapping` maps standard Wii Remote buttons. `services.xwiimote.irMapping` defines the corresponding mappings used while the IR pointer is active.
 
