@@ -33,12 +33,12 @@
                 services.xserver.enable = true;
                 services.xwiimote = {
                   enable = true;
-                  settings = {
-                    motionSource = "ir";
-                    irAvgRadius = 12;
-                    irAvgMaxSamples = 8;
-                    irAvgMinSamples = 4;
-                    irAvgWeight = 3;
+                  settings.motionSource = "ir";
+                  irAveraging = {
+                    radius = 12;
+                    maxSamples = 8;
+                    minSamples = 4;
+                    weight = 3;
                   };
                   mapping.A = "left-button";
                   irMapping.A = "KEY_ENTER";
