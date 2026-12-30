@@ -22,15 +22,17 @@ stdenv.mkDerivation {
     hash = "sha256-f9pyBIdukX5ZSviD8YugZRfn+eB7f/PV6CiGr4UsYaI=";
   };
 
-  # Fail early if the pinned upstream source ever stops providing the IR
-  # averaging implementation and its documented configuration options.
+  # Guard the implementation and the option parsing in the pinned C source.
   postPatch = ''
     grep -Fq '#define XWIIMOTE_IR_AVG_RADIUS 10' src/xwiimote.c
     grep -Fq '#define XWIIMOTE_IR_AVG_MAX_SAMPLES 8' src/xwiimote.c
     grep -Fq '#define XWIIMOTE_IR_AVG_MIN_SAMPLES 4' src/xwiimote.c
     grep -Fq '#define XWIIMOTE_IR_AVG_WEIGHT 3' src/xwiimote.c
     grep -Fq 'static void xwiimote_configure_ir' src/xwiimote.c
-    grep -Fq 'Option "IRAvgRadius"' src/xwiimote.c
+    grep -Fq 'xf86FindOptionValue(dev->info->options, "IRAvgRadius")' src/xwiimote.c
+    grep -Fq 'xf86FindOptionValue(dev->info->options, "IRAvgMaxSamples")' src/xwiimote.c
+    grep -Fq 'xf86FindOptionValue(dev->info->options, "IRAvgMinSamples")' src/xwiimote.c
+    grep -Fq 'xf86FindOptionValue(dev->info->options, "IRAvgWeight")' src/xwiimote.c
     grep -Fq 'dev->ir_avg_x = (dev->ir_avg_x * dev->ir_avg_count + a->x)' src/xwiimote.c
   '';
 
