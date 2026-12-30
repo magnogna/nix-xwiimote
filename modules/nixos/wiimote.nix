@@ -42,9 +42,20 @@ let
     (name: _: builtins.hasAttr name driverOptions)
     cfg.settings;
 
+  irAveragingSettings = lib.filterAttrs
+    (_: value: value != null)
+    {
+      irAvgRadius = cfg.irAveraging.radius;
+      irAvgMaxSamples = cfg.irAveraging.maxSamples;
+      irAvgMinSamples = cfg.irAveraging.minSamples;
+      irAvgWeight = cfg.irAveraging.weight;
+    };
+
+  effectiveSettings = knownSettings // irAveragingSettings;
+
   settingsLines = lib.mapAttrsToList
     (name: value: renderOption driverOptions.${name} value)
-    knownSettings;
+    effectiveSettings;
 
   mappingLines = lib.mapAttrsToList
     (name: value: renderOption "Map${name}" value)
@@ -117,14 +128,50 @@ in
       default = {};
       example = {
         motionSource = "ir";
-        irAvgRadius = 10;
       };
       description = ''
-        Driver-specific X.Org options. Supported attribute names are
+        Advanced driver-specific X.Org options. Supported attribute names are
         motionSource, device, mpNormalization, mpCalibrationFactor, mpXAxis,
-        mpXScale, mpYAxis, mpYScale, mpZAxis, mpZScale, irAvgRadius,
-        irAvgMaxSamples, irAvgMinSamples, irAvgWeight and irKeymapExpirySecs.
+        mpXScale, mpYAxis, mpYScale, mpZAxis, mpZScale and irKeymapExpirySecs.
+        Configure IR averaging through services.xwiimote.irAveraging instead.
       '';
+    };
+
+    irAveraging = {
+      radius = lib.mkOption {
+        type = lib.types.nullOr lib.types.ints.positive;
+        default = null;
+        example = 10;
+        description = ''
+          IR averaging radius in driver coordinates. The upstream default is 10.
+          Smaller values reset the averaging window more readily; larger values
+          tolerate more movement while averaging.
+        '';
+      };
+
+      maxSamples = lib.mkOption {
+        type = lib.types.nullOr lib.types.ints.positive;
+        default = null;
+        example = 8;
+        description = "Maximum samples in the running IR average. Upstream default: 8.";
+      };
+
+      minSamples = lib.mkOption {
+        type = lib.types.nullOr lib.types.ints.positive;
+        default = null;
+        example = 4;
+        description = "Minimum samples before the average influences the pointer. Upstream default: 4.";
+      };
+
+      weight = lib.mkOption {
+        type = lib.types.nullOr lib.types.int;
+        default = null;
+        example = 3;
+        description = ''
+          Weight of the averaged position relative to the current IR sample.
+          Must be non-negative. Upstream default: 3.
+        '';
+      };
     };
 
     mapping = lib.mkOption {
@@ -190,6 +237,22 @@ in
           (name: builtins.hasAttr name driverOptions)
           (builtins.attrNames cfg.settings);
         message = "services.xwiimote.settings contains an unsupported driver option.";
+      }
+      {
+        assertion = builtins.all
+          (name: !(builtins.hasAttr name cfg.settings))
+          [ "irAvgRadius" "irAvgMaxSamples" "irAvgMinSamples" "irAvgWeight" ];
+        message = "Configure IR averaging with services.xwiimote.irAveraging, not legacy settings.irAvg* attributes.";
+      }
+      {
+        assertion = cfg.irAveraging.weight == null || cfg.irAveraging.weight >= 0;
+        message = "services.xwiimote.irAveraging.weight must be non-negative.";
+      }
+      {
+        assertion = cfg.irAveraging.minSamples == null
+          || cfg.irAveraging.maxSamples == null
+          || cfg.irAveraging.minSamples <= cfg.irAveraging.maxSamples;
+        message = "services.xwiimote.irAveraging.minSamples must not exceed maxSamples.";
       }
       {
         assertion = builtins.all
