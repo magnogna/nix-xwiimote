@@ -19,7 +19,7 @@ stdenv.mkDerivation {
     owner = "xwiimote";
     repo = "xf86-input-xwiimote";
     rev = "827323e1d625418570aeffc80a32757cb5f2aa96";
-    hash = lib.fakeHash;
+    hash = "sha256-f9pyBIdukX5ZSviD8YugZRfn+eB7f/PV6CiGr4UsYaI=";
   };
 
   # Fail early if the pinned upstream source ever stops providing the IR
