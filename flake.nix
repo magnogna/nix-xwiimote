@@ -36,6 +36,9 @@
                   settings = {
                     motionSource = "ir";
                     irAvgRadius = 12;
+                    irAvgMaxSamples = 8;
+                    irAvgMinSamples = 4;
+                    irAvgWeight = 3;
                   };
                   mapping.A = "left-button";
                   irMapping.A = "KEY_ENTER";
@@ -57,6 +60,9 @@
             grep -q 'Option "Ignore" "off"' ${generatedInputClass}
             grep -q 'Option "MotionSource" "ir"' ${generatedInputClass}
             grep -q 'Option "IRAvgRadius" "12"' ${generatedInputClass}
+            grep -q 'Option "IRAvgMaxSamples" "8"' ${generatedInputClass}
+            grep -q 'Option "IRAvgMinSamples" "4"' ${generatedInputClass}
+            grep -q 'Option "IRAvgWeight" "3"' ${generatedInputClass}
             grep -q 'Option "MapA" "left-button"' ${generatedInputClass}
             grep -q 'Option "MapIRA" "KEY_ENTER"' ${generatedInputClass}
             grep -q 'Nintendo Wii Remote Classic Controller Whitelist' ${generatedInputClass}
