@@ -1,6 +1,6 @@
 { lib
 , stdenv
-, fetchurl
+, fetchFromGitHub
 , autoreconfHook
 , pkg-config
 , libtool
@@ -15,10 +15,24 @@ stdenv.mkDerivation {
   pname = "xf86-input-xwiimote";
   version = "0.5";
 
-  src = fetchurl {
-    url = "https://deb.debian.org/debian/pool/main/x/xf86-input-xwiimote/xf86-input-xwiimote_0.5.orig.tar.gz";
-    hash = "sha256-OYiCbNxgUonq0QIPNdHP/Vl+cLcWaaup3O4i0Ztu/Yc=";
+  src = fetchFromGitHub {
+    owner = "xwiimote";
+    repo = "xf86-input-xwiimote";
+    rev = "827323e1d625418570aeffc80a32757cb5f2aa96";
+    hash = lib.fakeHash;
   };
+
+  # Fail early if the pinned upstream source ever stops providing the IR
+  # averaging implementation and its documented configuration options.
+  postPatch = ''
+    grep -Fq '#define XWIIMOTE_IR_AVG_RADIUS 10' src/xwiimote.c
+    grep -Fq '#define XWIIMOTE_IR_AVG_MAX_SAMPLES 8' src/xwiimote.c
+    grep -Fq '#define XWIIMOTE_IR_AVG_MIN_SAMPLES 4' src/xwiimote.c
+    grep -Fq '#define XWIIMOTE_IR_AVG_WEIGHT 3' src/xwiimote.c
+    grep -Fq 'static void xwiimote_configure_ir' src/xwiimote.c
+    grep -Fq 'Option "IRAvgRadius"' src/xwiimote.c
+    grep -Fq 'dev->ir_avg_x = (dev->ir_avg_x * dev->ir_avg_count + a->x)' src/xwiimote.c
+  '';
 
   nativeBuildInputs = [
     autoreconfHook
