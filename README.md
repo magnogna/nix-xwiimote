@@ -124,9 +124,9 @@ The module requires `services.xserver.enable = true`. It does not enable Bluetoo
 | `irAvgWeight` | `IRAvgWeight` | Weight of the averaged IR point. |
 | `irKeymapExpirySecs` | `IRKeymapExpirySecs` | Delay before reverting to non-IR mappings. |
 
-Setting values must be strings or integers. The module checks setting names, but the upstream driver remains responsible for validating option values.
+Advanced setting values must be strings or integers. IR averaging has dedicated typed options with validation for positive sample counts, non-negative weight, and minimum samples not exceeding maximum samples.
 
-### Button mappings
+### IR averaging options\n\n| Nix option | Type | Upstream default | Description |\n|---|---|---:|---|\n| `services.xwiimote.irAveraging.radius` | Positive integer or null | `10` | Distance threshold for continuing the averaging window. |\n| `services.xwiimote.irAveraging.maxSamples` | Positive integer or null | `8` | Maximum number of samples in the running average. |\n| `services.xwiimote.irAveraging.minSamples` | Positive integer or null | `4` | Minimum samples before the average affects the pointer. |\n| `services.xwiimote.irAveraging.weight` | Non-negative integer or null | `3` | Weight of the averaged position relative to the current sample. |\n\nExample:\n\n```nix\nservices.xwiimote.irAveraging = {\n  radius = 10;\n  maxSamples = 8;\n  minSamples = 4;\n  weight = 3;\n};\n```\n\nUnset fields retain the upstream defaults. The module validates that `minSamples` does not exceed `maxSamples` and that `weight` is non-negative.\n\n### Button mappings
 
 `services.xwiimote.mapping` maps standard Wii Remote buttons. `services.xwiimote.irMapping` defines the corresponding mappings used while the IR pointer is active.
 
