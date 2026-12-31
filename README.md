@@ -16,7 +16,7 @@ This project targets X.Org (X11). It is not a Wayland input plugin.
 
 ## Status
 
-The package and module are in validation. CI builds the pinned upstream driver and evaluates a sample NixOS configuration, including the IR averaging options. Runtime behavior still requires testing with a supported Wii Remote on an X.Org session.
+The package and module are integrated and covered by CI builds and NixOS module evaluation, including IR averaging and button-mapping options. Runtime behaviour should still be validated with the specific Wii Remote, Bluetooth adapter and X.Org setup in use.
 
 ## IR pointer stabilization
 
@@ -144,17 +144,28 @@ Mapping values follow the upstream driver's accepted syntax:
 Example:
 
 ```nix
-services.xwiimote.mapping = {
-  A = "left-button";
-  B = "right-button";
-  Home = "KEY_F10";
-  One = "KEY_F9";
-};
-
-services.xwiimote.irMapping = {
-  A = "KEY_ENTER";
-  B = "KEY_ESC";
-};
+# These mappings are independent. When MotionSource = "ir", the
+# driver uses irMapping for the IR pointer mode; mapping is used in
+# the standard (non-IR) mode. If you want identical button behaviour
+# in both modes, define the map once and assign it to both options.
+let
+  buttonMapping = {
+    A = "left-button";
+    B = "KEY_BACKSPACE";
+    Home = "KEY_F10";
+    Plus = "KEY_FORWARD";
+    Minus = "KEY_BACK";
+    One = "KEY_F9";
+    Two = "right-button";
+  };
+in
+{
+  services.xwiimote = {
+    settings.motionSource = "ir";
+    mapping = buttonMapping;
+    irMapping = buttonMapping;
+  };
+}
 ```
 
 ### Additional X.Org options
